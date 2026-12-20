@@ -98,14 +98,14 @@ pub fn sort_files_to_folders(input_dir: &Path, output_dir: &Path, failed_guess_p
                 dest_folder.push("Whatsapp");
                 if let Some(dt) = parse_exif_date(&date_str) {
                     dest_folder.push(format!("{}", dt.year()));
-                    dest_folder.push(format!("{}", month_name(dt.month())));
+                    dest_folder.push(month_folder_name(dt.month()));
                 }
                 photos_info.push((filename.clone(), file_type.clone(), date_str.clone(), image_size.clone(), human_readable_size(file_size), file_size));
             } else if separate_wa_sc && is_sc {
                 dest_folder.push("Screenshots");
                 if let Some(dt) = parse_exif_date(&date_str) {
                     dest_folder.push(format!("{}", dt.year()));
-                    dest_folder.push(format!("{}", month_name(dt.month())));
+                    dest_folder.push(month_folder_name(dt.month()));
                 }
                 photos_info.push((filename.clone(), file_type.clone(), date_str.clone(), image_size.clone(), human_readable_size(file_size), file_size));
             } else if ext == "mkv" {
@@ -129,7 +129,7 @@ pub fn sort_files_to_folders(input_dir: &Path, output_dir: &Path, failed_guess_p
                 dest_folder.push("Videos");
                 if let Some(dt) = parse_exif_date(&date_str) {
                     dest_folder.push(format!("{}", dt.year()));
-                    dest_folder.push(format!("{}", month_name(dt.month())));
+                    dest_folder.push(month_folder_name(dt.month()));
                 }
                 videos_info.push((filename.clone(), file_type.clone(), date_str.clone(), image_size.clone(), human_readable_size(file_size), file_size));
             } else {
@@ -138,7 +138,7 @@ pub fn sort_files_to_folders(input_dir: &Path, output_dir: &Path, failed_guess_p
                 dest_folder.push("Photos");
                 if let Some(dt) = parse_exif_date(&date_str) {
                     dest_folder.push(format!("{}", dt.year()));
-                    dest_folder.push(format!("{}", month_name(dt.month())));
+                    dest_folder.push(month_folder_name(dt.month()));
                 }
                 photos_info.push((filename.clone(), file_type.clone(), date_str.clone(), image_size.clone(), human_readable_size(file_size), file_size));
             }
@@ -185,8 +185,10 @@ fn parse_exif_date(date_str: &str) -> Option<chrono::NaiveDateTime> {
     chrono::NaiveDateTime::parse_from_str(date_str, "%Y:%m:%d %H:%M:%S").ok()
 }
 
-fn month_name(month: u32) -> &'static str {
-    match month {
+/// Returns the month folder name prefixed with its zero-padded number,
+/// e.g. `03_March`, so folders sort chronologically in any file browser.
+fn month_folder_name(month: u32) -> String {
+    let name = match month {
         1 => "January",
         2 => "February",
         3 => "March",
@@ -199,8 +201,9 @@ fn month_name(month: u32) -> &'static str {
         10 => "October",
         11 => "November",
         12 => "December",
-        _ => "Unknown",
-    }
+        _ => return "Unknown".to_string(),
+    };
+    format!("{:02}_{}", month, name)
 }
 
 fn print_progress(done: usize, total: usize) {
@@ -225,3 +228,16 @@ fn human_readable_size(size: u64) -> String {
     }
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::month_folder_name;
+
+    #[test]
+    fn month_folders_are_numbered() {
+        assert_eq!(month_folder_name(1), "01_January");
+        assert_eq!(month_folder_name(3), "03_March");
+        assert_eq!(month_folder_name(12), "12_December");
+        assert_eq!(month_folder_name(13), "Unknown");
+    }
+}

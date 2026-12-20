@@ -27,7 +27,7 @@
 - 🧹 **Cleans up filenames** and removes .json clutter
 - 📅 **Extracts dates** from filenames, JSON metadata, or file timestamps
 - 🏷️ **Embeds metadata** (date, camera, GPS) directly into your photos/videos
-- 📦 **Sorts everything** into organized folders by year/month/type
+- 📦 **Sorts everything** into organized folders by year/month/type (month folders are numbered, e.g. `03_March`)
 - 💬 **Separates WhatsApp & Screenshots** (optional)
 - 📊 **Generates beautiful reports** (CSV + HTML)
 - 🎨 **Beautiful UI** with progress bars and emoji-rich feedback
@@ -453,4 +453,4 @@ This means you can:
     <br/>
     <em>Transform your digital memories into organized treasures!</em>
   </sub>
-</div> 
+</div>
