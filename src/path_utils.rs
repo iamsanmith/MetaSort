@@ -48,7 +48,7 @@ impl std::error::Error for PathError {}
 /// - surrounding whitespace / trailing newline / the trailing space a drag-and-drop adds
 /// - one pair of surrounding single or double quotes (Windows, some terminals)
 /// - PowerShell drag-and-drop form: `& 'C:\My Photos\Takeout'`
-/// - macOS/Linux shell escapes: `/Volumes/My\ Drive/Rahul\'s\ Photos\ \(1\)`
+/// - macOS/Linux shell escapes: `/Volumes/My\ Drive/Megha\'s\ Photos\ \(1\)`
 /// - a leading `~` (home folder)
 ///
 /// On Windows backslashes are real path separators and are never stripped.
@@ -83,7 +83,7 @@ pub fn normalize_path_input(input: &str) -> String {
 }
 
 /// Decode shell quoting, so every way a terminal can write a dragged path works:
-/// - `My\ Drive`, `Rahul\'s`, `\(1\)`      backslash escapes
+/// - `My\ Drive`, `Megha\'s`, `\(1\)`      backslash escapes
 /// - `'My Drive'`                          single quotes (literal)
 /// - `"My Drive"`                          double quotes (`\"`, `\\`, `\$`, `\`` escapes)
 /// - `'Doc'\''s'`                          what macOS writes when a name has an apostrophe
@@ -236,8 +236,8 @@ mod tests {
             "/Volumes/My Passport/Google Photos/Takeout"
         );
         assert_eq!(
-            normalize_path_input("/Volumes/Rahul\\'s\\ Drive\\ \\(Backup\\)"),
-            "/Volumes/Rahul's Drive (Backup)"
+            normalize_path_input("/Volumes/Megha\\'s\\ Drive\\ \\(Backup\\)"),
+            "/Volumes/Megha's Drive (Backup)"
         );
         assert_eq!(normalize_path_input("/Volumes/My Passport/Takeout"), "/Volumes/My Passport/Takeout");
     }
@@ -252,7 +252,7 @@ mod tests {
         );
         assert_eq!(normalize_path_input("\"/Users/a/My \\\"Best\\\" Photos\""), "/Users/a/My \"Best\" Photos");
         // Unbalanced quote typed by hand is used as typed.
-        assert_eq!(normalize_path_input("/Users/a/Rahul's Photos"), "/Users/a/Rahul's Photos");
+        assert_eq!(normalize_path_input("/Users/a/Megha's Photos"), "/Users/a/Megha's Photos");
     }
 
     #[test]
@@ -268,7 +268,7 @@ mod tests {
     #[cfg(not(windows))]
     fn input_dir_with_spaces_and_escapes_validates() {
         let base = temp_dir("in");
-        let dir = base.join("My Drive (Backup)").join("Rahul's Takeout");
+        let dir = base.join("My Drive (Backup)").join("Megha's Takeout");
         fs::create_dir_all(&dir).unwrap();
         let typed = dir.to_string_lossy().replace(' ', "\\ ").replace('(', "\\(").replace(')', "\\)").replace('\'', "\\'");
         assert_eq!(validate_input_dir(&format!("{} \n", typed)).unwrap(), dir);
