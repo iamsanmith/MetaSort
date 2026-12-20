@@ -78,8 +78,20 @@ pub fn normalize_path_input(input: &str) -> String {
     // unbalanced (e.g. a typed name with a lone apostrophe), use it as typed.
     match parse_shell_word(s) {
         Some(word) => expand_home(&word),
-        None => expand_home(s),
+        // Malformed quoting, e.g. '/path/Megha's Takeout' typed by hand:
+        // drop one surrounding pair of quotes if there is one.
+        None => expand_home(strip_surrounding_quotes(s)),
     }
+}
+
+/// Remove one matching pair of single or double quotes around `s`, if present.
+fn strip_surrounding_quotes(s: &str) -> &str {
+    for quote in ['\'', '"'] {
+        if s.len() >= 2 && s.starts_with(quote) && s.ends_with(quote) {
+            return &s[1..s.len() - 1];
+        }
+    }
+    s
 }
 
 /// Decode shell quoting, so every way a terminal can write a dragged path works:
@@ -272,6 +284,10 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let typed = dir.to_string_lossy().replace(' ', "\\ ").replace('(', "\\(").replace(')', "\\)").replace('\'', "\\'");
         assert_eq!(validate_input_dir(&format!("{} \n", typed)).unwrap(), dir);
+        // Proper shell quoting (what a terminal writes for a name with an apostrophe)
+        let shell_form = format!("'{}'", dir.to_string_lossy().replace('\'', "'\\''"));
+        assert_eq!(validate_input_dir(&shell_form).unwrap(), dir);
+        // Hand-typed, sloppy quoting is still accepted
         assert_eq!(validate_input_dir(&format!("'{}'", dir.display())).unwrap(), dir);
         let _ = fs::remove_dir_all(base);
     }
