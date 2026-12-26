@@ -134,7 +134,9 @@ fn main() {
     // 1. Clean and pair media files with their JSONs (fix weird JSON names)
     MetaSortUI::print_section_header("Cleaning and Pairing Files");
     MetaSortUI::print_info("Cleaning and pairing media files with JSONs...");
-    media_cleaning::clean_json_filenames(temp_dir.to_str().unwrap());
+    let final_output_dir = output_dir.join("MetaSort_Output");
+    let cleaning_log_dir = final_output_dir.join("Technical Files").join("logs");
+    media_cleaning::clean_json_filenames(temp_dir.to_str().unwrap(), &cleaning_log_dir);
     MetaSortUI::print_success("JSON filename cleaning and pairing complete!");
 
     // 1b. Separate WhatsApp/Screenshots if requested
@@ -150,7 +152,6 @@ fn main() {
     // 3. Sort files using the embedded metadata (DateTimeOriginal)
     MetaSortUI::print_section_header("Sorting Files");
     MetaSortUI::print_info("Sorting files using embedded metadata...");
-    let final_output_dir = output_dir.join("MetaSort_Output");
     sort_to_folders::sort_files_to_folders(&temp_dir, &final_output_dir, &failed_guess_paths, separate_wa_sc);
     MetaSortUI::print_success("All done! Check your output and logs for details.");
 
@@ -175,7 +176,7 @@ fn main() {
     let total = photos + videos + whatsapp + screenshots + unknown + mkv;
     let errors = count_log_errors(&final_output_dir.join("Technical Files/logs"));
     let csv_files = vec!["photos.csv", "videos.csv", "unknown_time.csv", "mkv_files.csv"];
-    let log_files = vec!["media_cleaning.log", "metadata_extraction.log", "metadata_embedding.log", "sorting.log"];
+    let log_files = vec!["rename_log.txt", "media_cleaning.log", "metadata_extraction.log", "metadata_embedding.log", "sorting.log"];
     let metadata_fields: Vec<&str> = if let Some(meta) = metadata.first() {
         let mut fields = vec!["media_path", "json_path"];
         if meta.exif_date.is_some() { fields.push("exif_date"); }
