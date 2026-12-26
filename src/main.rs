@@ -11,6 +11,7 @@ mod csv_report;
 mod filename_date_guess;
 mod platform;
 mod ui;
+mod working_copy;
 
 use std::io;
 use std::path::PathBuf;
@@ -124,9 +125,16 @@ fn main() {
     let total_files = count_files_in_directory(&input_dir);
     ui.start_main_progress(total_files as u64, "Copying files");
     
-    let mut copy_options = fs_extra::dir::CopyOptions::new();
-    copy_options.copy_inside = true;
-    fs_extra::dir::copy(input_dir, &temp_dir, &copy_options).expect("Failed to copy input folder to output working directory");
+    let stats = match working_copy::copy_input_to_working_dir(std::path::Path::new(&input_dir), &temp_dir) {
+        Ok(stats) => stats,
+        Err(error) => {
+            ui.finish_progress("Copy stopped");
+            MetaSortUI::print_error(&format!("Cannot prepare working directory {}: {}", temp_dir.display(), error));
+            MetaSortUI::print_info("No further processing was started. Choose a different output folder if a previous working directory exists.");
+            std::process::exit(1);
+        }
+    };
+    MetaSortUI::print_info(&format!("Copied {} files; skipped {} AppleDouble metadata files.", stats.copied, stats.skipped_appledouble));
     
     ui.finish_progress("Copy complete!");
     MetaSortUI::print_success(&format!("All processing will happen in: {}", temp_dir.display()));
@@ -215,7 +223,7 @@ fn count_files(dir: &PathBuf) -> usize {
     walkdir::WalkDir::new(dir)
         .into_iter()
         .filter_map(Result::ok)
-        .filter(|e| e.path().is_file())
+        .filter(|e| working_copy::is_processing_file(e.path()))
         .count()
 }
 

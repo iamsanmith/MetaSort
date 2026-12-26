@@ -7,6 +7,7 @@ use walkdir::WalkDir;
 use regex::Regex;
 use std::io::{self, Write};
 use crate::utils::log_to_file;
+use crate::working_copy::is_processing_file;
 
 pub fn separate_whatsapp_screenshots(base_path: &str, separate_wa_sc: bool) {
     if !separate_wa_sc {
@@ -25,7 +26,7 @@ pub fn separate_whatsapp_screenshots(base_path: &str, separate_wa_sc: bool) {
     let screenshots_dir = other_images_dir.join("Screenshots");
     let _ = fs::create_dir_all(&whatsapp_dir);
     let _ = fs::create_dir_all(&screenshots_dir);
-    let all_files: Vec<_> = WalkDir::new(base_path).into_iter().filter_map(Result::ok).filter(|e| e.path().is_file()).collect();
+    let all_files: Vec<_> = WalkDir::new(base_path).into_iter().filter_map(Result::ok).filter(|e| is_processing_file(e.path())).collect();
     let total = all_files.len();
     let mut processed = 0;
     for entry in all_files {
@@ -38,7 +39,7 @@ pub fn separate_whatsapp_screenshots(base_path: &str, separate_wa_sc: bool) {
                 log_to_file(&logs_dir, "media_cleaning.log", &format!("Moved WhatsApp image {:?} to {:?}", path, dest));
                 // Move .json if exists
                 let json_path = path.with_extension(format!("{}.json", path.extension().and_then(|e| e.to_str()).unwrap_or("")));
-                if json_path.exists() {
+                if is_processing_file(&json_path) {
                     let json_dest = whatsapp_dir.join(json_path.file_name().unwrap());
                     let _ = fs::rename(&json_path, &json_dest);
                     log_to_file(&logs_dir, "media_cleaning.log", &format!("Moved WhatsApp JSON {:?} to {:?}", json_path, json_dest));
@@ -54,7 +55,7 @@ pub fn separate_whatsapp_screenshots(base_path: &str, separate_wa_sc: bool) {
                 log_to_file(&logs_dir, "media_cleaning.log", &format!("Moved Screenshot image {:?} to {:?}", path, dest));
                 // Move .json if exists
                 let json_path = path.with_extension(format!("{}.json", path.extension().and_then(|e| e.to_str()).unwrap_or("")));
-                if json_path.exists() {
+                if is_processing_file(&json_path) {
                     let json_dest = screenshots_dir.join(json_path.file_name().unwrap());
                     let _ = fs::rename(&json_path, &json_dest);
                     log_to_file(&logs_dir, "media_cleaning.log", &format!("Moved Screenshot JSON {:?} to {:?}", json_path, json_dest));
@@ -94,7 +95,7 @@ pub fn clean_json_filenames(base_path: &str) {
 
     for entry in WalkDir::new(base_path).into_iter().filter_map(Result::ok) {
         let path = entry.path();
-        if path.is_file() {
+        if is_processing_file(path) {
             if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                 let ext_lc = ext.to_lowercase();
                 if media_extensions.contains(&ext_lc.as_str()) {
@@ -104,7 +105,7 @@ pub fn clean_json_filenames(base_path: &str) {
                         for json_entry in entries {
                             if let Ok(json_file) = json_entry {
                                 let json_path = json_file.path();
-                                if json_path.is_file() {
+                                if is_processing_file(&json_path) {
                                     if let Some(json_name) = json_path.file_name().and_then(|n| n.to_str()) {
                                         if json_name.starts_with(filename) && json_name.ends_with(".json") && json_name != format!("{}.json", filename) {
                                             let new_json_path = parent.join(format!("{}.json", filename));
