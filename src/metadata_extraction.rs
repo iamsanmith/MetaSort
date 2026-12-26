@@ -4,6 +4,7 @@ use walkdir::WalkDir;
 use serde_json::Value;
 use chrono::{TimeZone, Utc};
 use crate::utils::log_to_file;
+use crate::working_copy::is_processing_file;
 use std::io::Write;
 use crate::filename_date_guess::extract_date_from_filename;
 
@@ -37,7 +38,7 @@ pub fn extract_metadata(base_path: &str, guess_dates: bool) -> (Vec<MediaMetadat
     // Find all media files and their matching .json
     for entry in WalkDir::new(base_path).into_iter().filter_map(Result::ok) {
         let path = entry.path();
-        if path.is_file() {
+        if is_processing_file(path) {
             if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                 let ext_lc = ext.to_lowercase();
                 if media_extensions.contains(&ext_lc.as_str()) {
@@ -45,9 +46,9 @@ pub fn extract_metadata(base_path: &str, guess_dates: bool) -> (Vec<MediaMetadat
                     let json_path = path.with_extension(format!("{}.json", ext_lc));
                     let json_path_alt = path.with_extension(format!("{}", "json"));
                     // Try both: IMG_001.JPG.json and IMG_001.jpg.json
-                    if json_path.exists() {
+                    if is_processing_file(&json_path) {
                         media_json_pairs.push((path.to_path_buf(), json_path));
-                    } else if json_path_alt.exists() {
+                    } else if is_processing_file(&json_path_alt) {
                         media_json_pairs.push((path.to_path_buf(), json_path_alt));
                     }
                 }

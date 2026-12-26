@@ -7,6 +7,7 @@ use crate::utils::log_to_file;
 use std::io::Write;
 use serde_json;
 use crate::platform::get_exiftool_command;
+use crate::working_copy::is_processing_file;
 
 /// Main function to organize files into folders by type and date.
 pub fn sort_files_to_folders(input_dir: &Path, output_dir: &Path, failed_guess_paths: &Vec<PathBuf>, separate_wa_sc: bool) {
@@ -27,11 +28,11 @@ pub fn sort_files_to_folders(input_dir: &Path, output_dir: &Path, failed_guess_p
 
     let logs_dir = output_dir.join("Technical Files").join("logs");
 
-    let all_files: Vec<_> = walkdir::WalkDir::new(input_dir).into_iter().filter_map(Result::ok).filter(|e| e.path().is_file()).collect();
+    let all_files: Vec<_> = walkdir::WalkDir::new(input_dir).into_iter().filter_map(Result::ok).filter(|e| is_processing_file(e.path())).collect();
     // Only count media files for progress
     let all_media_files: Vec<_> = all_files.iter().filter(|entry| {
         let path = entry.path();
-        if path.is_file() {
+        if is_processing_file(path) {
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
             media_extensions.contains(&ext.as_str())
         } else {
@@ -42,7 +43,7 @@ pub fn sort_files_to_folders(input_dir: &Path, output_dir: &Path, failed_guess_p
     let mut processed = 0;
     for entry in all_media_files {
         let path = entry.path();
-        if path.is_file() {
+        if is_processing_file(path) {
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
             // Use exiftool to get DateTimeOriginal, MIMEType, ImageSize
             let output = get_exiftool_command()
@@ -73,7 +74,7 @@ pub fn sort_files_to_folders(input_dir: &Path, output_dir: &Path, failed_guess_p
             // If date_str is still empty, try to extract from JSON
             if date_str.is_empty() {
                 let json_path = path.with_extension(format!("{}json", ext));
-                if json_path.exists() {
+                if is_processing_file(&json_path) {
                     if let Ok(json_str) = std::fs::read_to_string(&json_path) {
                         if let Ok(json_val) = serde_json::from_str::<serde_json::Value>(&json_str) {
                             if let Some(ts) = json_val["photoTakenTime"]["timestamp"].as_str() {
