@@ -10,6 +10,7 @@ mod utils;
 mod csv_report;
 mod filename_date_guess;
 mod platform;
+mod path_utils;
 mod ui;
 
 use std::io;
@@ -20,16 +21,40 @@ use fs_extra;
 use crate::platform::{is_exiftool_available, get_installation_instructions};
 use crate::ui::MetaSortUI;
 
-/// Clean a path string from terminal input.
-/// Terminals may wrap dragged paths in quotes or escape spaces with backslashes.
-/// On Windows, backslashes are path separators and should not be stripped.
-fn clean_input_path(s: &str) -> String {
-    // Strip surrounding single or double quotes
-    let s = s.trim_matches(|c| c == '\'' || c == '"');
-    if cfg!(windows) {
-        s.to_string()
-    } else {
-        s.replace("\\ ", " ")
+/// Read one line from stdin; exit cleanly if input is closed.
+fn read_line_or_exit() -> String {
+    let mut input = String::new();
+    match io::stdin().read_line(&mut input) {
+        Ok(0) | Err(_) => std::process::exit(1),
+        Ok(_) => input,
+    }
+}
+
+/// Ask for the input folder until a readable one is given.
+fn prompt_input_dir(message: &str) -> PathBuf {
+    loop {
+        println!("{}", message);
+        match path_utils::validate_input_dir(&read_line_or_exit()) {
+            Ok(path) => return path,
+            Err(e) => {
+                MetaSortUI::print_error(&e.to_string());
+                println!("Please check the path and try again.\n");
+            }
+        }
+    }
+}
+
+/// Ask for the output folder (created if missing) until a writable one is given.
+fn prompt_output_dir(message: &str) -> PathBuf {
+    loop {
+        println!("{}", message);
+        match path_utils::validate_output_dir(&read_line_or_exit()) {
+            Ok(path) => return path,
+            Err(e) => {
+                MetaSortUI::print_error(&e.to_string());
+                println!("Please choose another folder.\n");
+            }
+        }
     }
 }
 
@@ -68,10 +93,8 @@ fn main() {
     }
     
     MetaSortUI::print_success("ExifTool found and ready!");
-    println!("\n📂 Please drag and drop your Google Photos Takeout folder here, or specify the folder path:");
-    let mut input = String::new();
-    io::stdin().read_line(&mut input).expect("Failed to read line");
-    let input_dir = clean_input_path(input.trim());
+    let input_path = prompt_input_dir("\n📂 Please drag and drop your Google Photos Takeout folder here, or specify the folder path:");
+    let input_dir = input_path.to_string_lossy().to_string();
 
     // Calculate input folder size and prompt for required space
     let folder_size = get_folder_size(&input_dir);
@@ -87,10 +110,7 @@ fn main() {
     }
 
     // Prompt for output folder
-    println!("\n📁 Please specify the output folder where MetaSort should work (originals will be untouched):");
-    let mut output = String::new();
-    io::stdin().read_line(&mut output).expect("Failed to read line");
-    let output_dir = PathBuf::from(clean_input_path(output.trim()));
+    let output_dir = prompt_output_dir("\n📁 Please specify the output folder where MetaSort should work (originals will be untouched):");
     let temp_dir = output_dir.join("MetaSort_temp");
 
     // Ask if WhatsApp/Screenshots should be separated (before processing begins)
@@ -126,7 +146,10 @@ fn main() {
     
     let mut copy_options = fs_extra::dir::CopyOptions::new();
     copy_options.copy_inside = true;
-    fs_extra::dir::copy(input_dir, &temp_dir, &copy_options).expect("Failed to copy input folder to output working directory");
+    if let Err(e) = fs_extra::dir::copy(&input_dir, &temp_dir, &copy_options) {
+        MetaSortUI::print_error(&format!("Failed to copy input folder to {}: {}", temp_dir.display(), e));
+        return;
+    }
     
     ui.finish_progress("Copy complete!");
     MetaSortUI::print_success(&format!("All processing will happen in: {}", temp_dir.display()));
