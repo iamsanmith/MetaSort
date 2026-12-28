@@ -42,11 +42,14 @@ pub fn extract_metadata(base_path: &str, guess_dates: bool) -> (Vec<MediaMetadat
                 let ext_lc = ext.to_lowercase();
                 if media_extensions.contains(&ext_lc.as_str()) {
                     all_media_files.push(path.to_path_buf());
-                    let json_path = path.with_extension(format!("{}.json", ext_lc));
-                    let json_path_alt = path.with_extension(format!("{}", "json"));
-                    // Try both: IMG_001.JPG.json and IMG_001.jpg.json
+                    let json_path = path.with_extension(format!("{}.json", ext));
+                    let json_path_lower = path.with_extension(format!("{}.json", ext_lc));
+                    let json_path_alt = path.with_extension("json");
+                    // Prefer the actual media extension, then the legacy lowercase variant.
                     if json_path.exists() {
                         media_json_pairs.push((path.to_path_buf(), json_path));
+                    } else if json_path_lower.exists() {
+                        media_json_pairs.push((path.to_path_buf(), json_path_lower));
                     } else if json_path_alt.exists() {
                         media_json_pairs.push((path.to_path_buf(), json_path_alt));
                     }
