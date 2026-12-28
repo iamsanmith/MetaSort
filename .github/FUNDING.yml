@@ -12,4 +12,6 @@ lfx_crowdfunding:
 polar:
 buy_me_a_coffee:
 thanks_dev:
-custom: [upier.vercel.app/pay/sanmith@superyes]
+# UPI payment link
+custom:
+  - "https://upier.vercel.app/pay/sanmith@superyes"
